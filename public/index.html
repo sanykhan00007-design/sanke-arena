@@ -1,0 +1,1802 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V10 Snake Arena</title>
+
+<style>
+*{box-sizing:border-box}
+
+html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#020711;
+    color:#fff;
+    font-family:Inter,Arial,sans-serif;
+}
+
+canvas{
+    display:block;
+    width:100vw;
+    height:100vh;
+}
+
+#top{
+    position:fixed;
+    top:14px;
+    left:16px;
+    right:16px;
+    display:flex;
+    justify-content:space-between;
+    pointer-events:none;
+    z-index:5;
+}
+
+.card{
+    background:rgba(6,13,25,.78);
+    border:1px solid rgba(255,255,255,.10);
+    backdrop-filter:blur(8px);
+    border-radius:14px;
+    padding:10px 14px;
+    box-shadow:0 8px 30px rgba(0,0,0,.35);
+}
+
+#brand{
+    font-weight:900;
+    letter-spacing:.5px;
+}
+
+#stats{
+    font-size:13px;
+    line-height:1.5;
+}
+
+.tag{
+    color:#56e0ff;
+    font-weight:900;
+}
+
+#leader{
+    position:fixed;
+    right:16px;
+    top:76px;
+    width:220px;
+    z-index:5;
+}
+
+#leader h3{
+    margin:0 0 8px;
+    font-size:14px;
+}
+
+.row{
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    margin:6px 0;
+}
+
+#cross{
+    position:fixed;
+    left:50%;
+    top:50%;
+    width:18px;
+    height:18px;
+    transform:translate(-50%,-50%);
+    pointer-events:none;
+    opacity:.4;
+    z-index:4;
+}
+
+#cross:before,
+#cross:after{
+    content:"";
+    position:absolute;
+    background:#fff;
+}
+
+#cross:before{
+    width:18px;
+    height:1px;
+    top:9px;
+}
+
+#cross:after{
+    height:18px;
+    width:1px;
+    left:9px;
+}
+
+#boost{
+    position:fixed;
+    bottom:42px;
+    left:50%;
+    transform:translateX(-50%);
+    padding:8px 13px;
+    border-radius:20px;
+    background:rgba(5,13,25,.82);
+    border:1px solid rgba(255,255,255,.10);
+    font-size:12px;
+    z-index:5;
+    pointer-events:none;
+}
+
+#performance{
+    position:fixed;
+    left:14px;
+    bottom:14px;
+    padding:7px 11px;
+    border-radius:9px;
+    background:rgba(5,13,25,.85);
+    border:1px solid rgba(255,255,255,.10);
+    font-size:12px;
+    font-weight:800;
+    z-index:5;
+    pointer-events:none;
+}
+
+#mapText{
+    position:fixed;
+    right:16px;
+    bottom:14px;
+    padding:7px 11px;
+    border-radius:9px;
+    background:rgba(5,13,25,.85);
+    border:1px solid rgba(255,255,255,.10);
+    font-size:11px;
+    opacity:.75;
+    z-index:5;
+    pointer-events:none;
+}
+
+#overlay{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+        radial-gradient(circle at center,
+        rgba(26,65,110,.40),
+        rgba(1,5,12,.96) 72%);
+    z-index:20;
+}
+
+.panel{
+    width:min(460px,92vw);
+    padding:34px;
+    border-radius:24px;
+    background:rgba(12,23,42,.95);
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 25px 100px rgba(0,0,0,.7);
+    text-align:center;
+}
+
+h1{
+    font-size:42px;
+    margin:0 0 7px;
+}
+
+p{
+    opacity:.75;
+}
+
+input{
+    width:100%;
+    padding:13px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,.12);
+    background:#071221;
+    color:#fff;
+    margin:14px 0;
+    font-size:16px;
+    outline:none;
+}
+
+button{
+    width:100%;
+    padding:13px;
+    border:0;
+    border-radius:11px;
+    background:#5865f2;
+    color:#fff;
+    font-size:17px;
+    font-weight:800;
+    cursor:pointer;
+}
+
+button:hover{
+    filter:brightness(1.1);
+}
+
+.small{
+    font-size:12px;
+    opacity:.5;
+    margin-top:13px;
+}
+
+.hidden{
+    display:none!important;
+}
+
+#minimap{position:fixed;right:16px;bottom:50px;width:190px;height:145px;padding:8px;border-radius:14px;background:rgba(5,13,25,.88);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:6;pointer-events:none}
+#minimap canvas{width:100%;height:100%;display:block}
+@media(max-width:700px){
+    #leader{
+        display:none;
+    }
+
+    #mapText{display:none;}
+    #minimap{right:10px;bottom:10px;width:150px;height:114px;}
+
+    h1{
+        font-size:34px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="top">
+    <div class="card">
+        <div id="brand">
+            🐍 V10 SNAKE ARENA
+            <span class="tag">ONLINE</span>
+        </div>
+        <div id="stats">Connecting…</div>
+    </div>
+</div>
+
+<div id="leader" class="card">
+    <h3>🏆 LEADERBOARD</h3>
+    <div id="leaders"></div>
+</div>
+
+<div id="cross"></div>
+
+<div id="boost">
+    Hold <b>LEFT MOUSE</b> to boost • Move mouse to steer
+</div>
+
+<div id="performance">
+    FPS: -- • State: --
+</div>
+
+<div id="mapText">
+    MAP: 5000 × 4000
+</div>
+<div id="minimap" aria-label="Minimap"><canvas id="miniCanvas" width="174" height="129"></canvas></div>
+
+<div id="overlay">
+
+    <div class="panel">
+
+        <h1 id="menuTitle">
+            🐍 V10 Snake Arena
+        </h1>
+
+        <p id="menuText">
+            Real-time online snake battle.
+        </p>
+
+        <input
+            id="name"
+            maxlength="16"
+            value="V10 Player"
+            placeholder="Your name"
+        >
+
+        <button id="play">
+            Play
+        </button>
+
+        <div class="small">
+            Mouse cursor stays visible • Smooth steering •
+            Server-authoritative multiplayer
+        </div>
+
+    </div>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+
+/* =========================================================
+   CANVAS
+========================================================= */
+
+const canvas =
+    document.getElementById("game");
+
+const ctx =
+    canvas.getContext("2d", {
+        alpha:false,
+        desynchronized:true
+    });
+
+let W = innerWidth;
+let H = innerHeight;
+let DPR = 1;
+
+function resize(){
+
+    DPR = Math.min(
+        devicePixelRatio || 1,
+        1.25
+    );
+
+    W = innerWidth;
+    H = innerHeight;
+
+    canvas.width =
+        Math.floor(W * DPR);
+
+    canvas.height =
+        Math.floor(H * DPR);
+
+    canvas.style.width =
+        W + "px";
+
+    canvas.style.height =
+        H + "px";
+
+    ctx.setTransform(
+        DPR,0,0,DPR,0,0
+    );
+}
+
+addEventListener(
+    "resize",
+    resize,
+    {passive:true}
+);
+
+resize();
+
+
+/* =========================================================
+   DOM
+========================================================= */
+
+const statsEl =
+    document.getElementById("stats");
+
+const leadersEl =
+    document.getElementById("leaders");
+
+const overlay =
+    document.getElementById("overlay");
+
+const playBtn =
+    document.getElementById("play");
+
+const nameInput =
+    document.getElementById("name");
+
+const menuTitle =
+    document.getElementById("menuTitle");
+
+const menuText =
+    document.getElementById("menuText");
+
+const performanceEl =
+    document.getElementById("performance");
+const miniCanvas = document.getElementById("miniCanvas");
+const miniCtx = miniCanvas.getContext("2d");
+
+
+/* =========================================================
+   SOCKET
+========================================================= */
+
+const socket = io();
+
+
+/* =========================================================
+   WORLD
+========================================================= */
+
+let myId = null;
+
+let world = {
+    w:5000,
+    h:4000
+};
+
+
+/* =========================================================
+   STATE INTERPOLATION
+========================================================= */
+
+/*
+    This is the important part.
+
+    Server may send:
+        20-30 states/sec
+
+    Browser renders:
+        60-144 frames/sec
+
+    Instead of jumping directly from state A → B,
+    we render slightly behind the newest state and
+    smoothly interpolate between them.
+*/
+
+const stateBuffer = [];
+
+const MAX_BUFFER = 3;
+
+let stateCount = 0;
+let stateRate = 0;
+let lastStateRateTime = performance.now();
+
+let players = [];
+let foods = [];
+
+let myPlayer = null;
+
+let running = false;
+let dead = false;
+
+
+/* =========================================================
+   MOUSE
+========================================================= */
+
+const mouse = {
+    x:W/2,
+    y:H/2,
+    down:false
+};
+
+addEventListener(
+    "mousemove",
+    e => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+    },
+    {passive:true}
+);
+
+addEventListener(
+    "mousedown",
+    e => {
+        if(e.button === 0){
+            mouse.down = true;
+        }
+    }
+);
+
+addEventListener(
+    "mouseup",
+    e => {
+        if(e.button === 0){
+            mouse.down = false;
+        }
+    }
+);
+
+addEventListener(
+    "blur",
+    () => {
+        mouse.down = false;
+    }
+);
+
+
+/* =========================================================
+   WELCOME
+========================================================= */
+
+socket.on(
+    "welcome",
+    data => {
+
+        myId = data.id;
+
+        if(data.world){
+            world = data.world;
+        }
+
+        document.getElementById(
+            "mapText"
+        ).textContent =
+            `MAP: ${world.w} × ${world.h}`;
+
+    }
+);
+
+socket.on("died", data => {
+    stateBuffer.length = 0;
+    players = [];
+    if(data && data.food) foods = data.food;
+    playerDied((data && data.reason) || "You were eliminated!");
+});
+
+
+/* =========================================================
+   SERVER STATE
+========================================================= */
+
+socket.on(
+    "state",
+    data => {
+
+        const now =
+            performance.now();
+
+        /*
+            Save state with timestamp.
+        */
+
+        stateBuffer.push({
+            time:now,
+            players:data.players || [],
+            food:data.food || []
+        });
+
+        /*
+            Don't allow buffer to grow.
+        */
+
+        while(
+            stateBuffer.length >
+            MAX_BUFFER
+        ){
+
+            stateBuffer.shift();
+
+        }
+
+        stateCount++;
+
+        players =
+            data.players || [];
+
+        foods =
+            data.food || [];
+
+
+        /*
+            Find local player.
+        */
+
+        myPlayer = null;
+
+        for(
+            let i=0;
+            i<players.length;
+            i++
+        ){
+
+            if(
+                players[i].id === myId
+            ){
+
+                myPlayer =
+                    players[i];
+
+                break;
+
+            }
+
+        }
+
+
+        /*
+            If server removed us,
+            go back to lobby.
+        */
+
+        if(
+            running &&
+            !dead &&
+            myId &&
+            !myPlayer
+        ){
+
+            playerDied(
+                "You were eliminated!"
+            );
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   STATE RATE
+========================================================= */
+
+setInterval(
+    () => {
+
+        const now =
+            performance.now();
+
+        const elapsed =
+            now -
+            lastStateRateTime;
+
+        stateRate =
+            Math.round(
+                stateCount /
+                (elapsed/1000)
+            );
+
+        stateCount = 0;
+
+        lastStateRateTime =
+            now;
+
+    },
+    1000
+);
+
+
+/* =========================================================
+   INPUT
+========================================================= */
+
+function sendInput(){
+
+    if(
+        !myId ||
+        !running ||
+        dead
+    ){
+        return;
+    }
+
+    const dx =
+        mouse.x -
+        W * .5;
+
+    const dy =
+        mouse.y -
+        H * .5;
+
+    const angle =
+        Math.atan2(
+            dy,
+            dx
+        );
+
+    socket.emit(
+        "input",
+        {
+            angle,
+            boost:mouse.down,
+            name:
+                nameInput.value.trim() ||
+                "Player"
+        }
+    );
+}
+
+setInterval(
+    sendInput,
+    33
+);
+
+
+/* =========================================================
+   PLAY
+========================================================= */
+
+playBtn.onclick = () => {
+    dead = false;
+    running = true;
+    myPlayer = null;
+    stateBuffer.length = 0;
+
+    menuTitle.textContent = "🐍 V10 Snake Arena";
+    menuText.textContent = "Real-time online snake battle.";
+    playBtn.textContent = "Play";
+
+    socket.emit("joinArena", {
+        name: nameInput.value.trim() || "Player"
+    });
+
+    overlay.classList.add("hidden");
+    sendInput();
+};
+
+
+nameInput.addEventListener(
+    "keydown",
+    e => {
+
+        if(e.key === "Enter"){
+            playBtn.click();
+        }
+
+    }
+);
+
+
+/* =========================================================
+   DEATH
+========================================================= */
+
+function playerDied(reason){
+
+    if(dead){
+        return;
+    }
+
+    dead = true;
+    running = false;
+
+    mouse.down = false;
+
+    menuTitle.textContent =
+        "💀 You Died!";
+
+    menuText.textContent =
+        reason ||
+        "You were eliminated!";
+
+    playBtn.textContent =
+        "Play Again";
+
+    overlay.classList.remove(
+        "hidden"
+    );
+}
+
+
+/* =========================================================
+   INTERPOLATION
+========================================================= */
+
+function lerp(a,b,t){
+    return a + (b-a)*t;
+}
+
+
+/*
+    Get smooth player state.
+
+    We render ~80ms behind real time.
+*/
+
+function getInterpolatedState(){
+
+    if(
+        stateBuffer.length === 0
+    ){
+        return null;
+    }
+
+    const renderTime =
+        performance.now() - 80;
+
+
+    let older = null;
+    let newer = null;
+
+
+    for(
+        let i=0;
+        i<stateBuffer.length-1;
+        i++
+    ){
+
+        const a =
+            stateBuffer[i];
+
+        const b =
+            stateBuffer[i+1];
+
+        if(
+            renderTime >= a.time &&
+            renderTime <= b.time
+        ){
+
+            older = a;
+            newer = b;
+
+            break;
+
+        }
+    }
+
+
+    if(!older){
+
+        return stateBuffer[
+            stateBuffer.length-1
+        ];
+
+    }
+
+
+    const duration =
+        newer.time -
+        older.time;
+
+    const t =
+        duration > 0
+        ? (renderTime - older.time) /
+          duration
+        : 1;
+
+
+    return {
+        players:interpolatePlayers(
+            older.players,
+            newer.players,
+            Math.max(0,Math.min(1,t))
+        ),
+        food:newer.food
+    };
+}
+
+
+/* =========================================================
+   PLAYER INTERPOLATION
+========================================================= */
+
+function interpolatePlayers(oldPlayers,newPlayers,t){
+    const oldMap=new Map();
+    for(let i=0;i<oldPlayers.length;i++) oldMap.set(oldPlayers[i].id,oldPlayers[i]);
+    const result=[];
+    const STEP=2;
+    for(let i=0;i<newPlayers.length;i++){
+        const current=newPlayers[i];
+        const old=oldMap.get(current.id);
+        if(!old || !old.segments || !current.segments){ result.push(current); continue; }
+        const p={...current,segments:[]};
+        for(let s=0;s<current.segments.length;s+=STEP){
+            const n=current.segments[s];
+            const o=old.segments[Math.min(s,old.segments.length-1)];
+            p.segments.push({x:lerp(o.x,n.x,t),y:lerp(o.y,n.y,t)});
+        }
+        const n=current.segments[0],o=old.segments[0];
+        if(p.segments.length===0 || p.segments[0].x!==lerp(o.x,n.x,t) || p.segments[0].y!==lerp(o.y,n.y,t)){
+            p.segments.unshift({x:lerp(o.x,n.x,t),y:lerp(o.y,n.y,t)});
+        }
+        if(old.angle!==undefined && current.angle!==undefined) p.angle=lerpAngle(old.angle,current.angle,t);
+        result.push(p);
+    }
+    return result;
+}
+
+/* =========================================================
+   ANGLE LERP
+========================================================= */
+
+function lerpAngle(
+    a,
+    b,
+    t
+){
+
+    let diff =
+        b-a;
+
+    while(
+        diff > Math.PI
+    ){
+        diff -= Math.PI*2;
+    }
+
+    while(
+        diff < -Math.PI
+    ){
+        diff += Math.PI*2;
+    }
+
+    return a + diff*t;
+}
+
+
+/* =========================================================
+   CAMERA
+========================================================= */
+
+function getCamera(){
+
+    if(!myPlayer){
+
+        return {
+            x:0,
+            y:0
+        };
+
+    }
+
+    return {
+
+        x:
+            myPlayer.x -
+            W*.5,
+
+        y:
+            myPlayer.y -
+            H*.5
+
+    };
+}
+
+
+/* =========================================================
+   MAP
+========================================================= */
+
+const GRID = 100;
+
+
+/*
+    Draw world background.
+*/
+
+function drawMap(camera){
+
+    /*
+        Base map
+    */
+
+    ctx.fillStyle =
+        "#102719";
+
+    ctx.fillRect(
+        0,
+        0,
+        W,
+        H
+    );
+
+
+    /*
+        Subtle map texture
+    */
+
+    const step = 80;
+
+    const startX =
+        ((-camera.x % step)+step)%step;
+
+    const startY =
+        ((-camera.y % step)+step)%step;
+
+
+    ctx.strokeStyle =
+        "rgba(120,220,140,.045)";
+
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+
+
+    for(
+        let x=startX;
+        x<W;
+        x+=step
+    ){
+
+        ctx.moveTo(x,0);
+        ctx.lineTo(x,H);
+
+    }
+
+
+    for(
+        let y=startY;
+        y<H;
+        y+=step
+    ){
+
+        ctx.moveTo(0,y);
+        ctx.lineTo(W,y);
+
+    }
+
+
+    ctx.stroke();
+
+
+    /*
+        Large map tiles.
+    */
+
+    const tile = 500;
+
+    const tx =
+        Math.floor(
+            camera.x/tile
+        );
+
+    const ty =
+        Math.floor(
+            camera.y/tile
+        );
+
+
+    for(
+        let gx=tx-2;
+        gx<=tx+12;
+        gx++
+    ){
+
+        for(
+            let gy=ty-2;
+            gy<=ty+12;
+            gy++
+        ){
+
+            const px =
+                gx*tile -
+                camera.x;
+
+            const py =
+                gy*tile -
+                camera.y;
+
+
+            if(
+                px>W ||
+                px+tile<0 ||
+                py>H ||
+                py+tile<0
+            ){
+                continue;
+            }
+
+
+            /*
+                Very subtle checker variation.
+            */
+
+            if(
+                (gx+gy)%2 === 0
+            ){
+
+                ctx.fillStyle =
+                    "rgba(100,180,100,.025)";
+
+                ctx.fillRect(
+                    px,
+                    py,
+                    tile,
+                    tile
+                );
+
+            }
+
+        }
+
+    }
+
+
+    /*
+        Grid
+    */
+
+    const sx =
+        ((-camera.x % GRID)+GRID)%GRID;
+
+    const sy =
+        ((-camera.y % GRID)+GRID)%GRID;
+
+
+    ctx.strokeStyle =
+        "rgba(255,255,255,.045)";
+
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+
+
+    for(
+        let x=sx;
+        x<W;
+        x+=GRID
+    ){
+
+        ctx.moveTo(x,0);
+        ctx.lineTo(x,H);
+
+    }
+
+
+    for(
+        let y=sy;
+        y<H;
+        y+=GRID
+    ){
+
+        ctx.moveTo(0,y);
+        ctx.lineTo(W,y);
+
+    }
+
+
+    ctx.stroke();
+
+}
+
+
+/* =========================================================
+   MAP DECORATION
+========================================================= */
+
+/*
+    Deterministic decoration based on world position.
+    It doesn't create thousands of DOM/canvas objects.
+*/
+
+function hash(x,y){
+
+    let n =
+        Math.sin(
+            x*12.9898 +
+            y*78.233
+        ) *
+        43758.5453;
+
+    return n -
+        Math.floor(n);
+}
+
+
+function drawDecoration(camera){
+
+    const spacing = 280;
+
+    const minX =
+        Math.floor(
+            camera.x/spacing
+        ) - 2;
+
+    const maxX =
+        Math.floor(
+            (camera.x+W)/spacing
+        ) + 2;
+
+    const minY =
+        Math.floor(
+            camera.y/spacing
+        ) - 2;
+
+    const maxY =
+        Math.floor(
+            (camera.y+H)/spacing
+        ) + 2;
+
+
+    for(
+        let gx=minX;
+        gx<=maxX;
+        gx++
+    ){
+
+        for(
+            let gy=minY;
+        gy<=maxY;
+        gy++
+        ){
+
+            const seed =
+                hash(gx,gy);
+
+
+            /*
+                Most cells empty.
+            */
+
+            if(seed < .60){
+                continue;
+            }
+
+
+            const wx =
+                gx*spacing +
+                80 +
+                hash(gx+5,gy)*100;
+
+            const wy =
+                gy*spacing +
+                80 +
+                hash(gx,gy+7)*100;
+
+
+            /*
+                Keep decorations inside map.
+            */
+
+            if(
+                wx<40 ||
+                wy<40 ||
+                wx>world.w-40 ||
+                wy>world.h-40
+            ){
+                continue;
+            }
+
+
+            const x =
+                wx-camera.x;
+
+            const y =
+                wy-camera.y;
+
+
+            if(
+                x<-100 ||
+                x>W+100 ||
+                y<-100 ||
+                y>H+100
+            ){
+                continue;
+            }
+
+
+            const type =
+                seed>.83
+                ? 1
+                : 0;
+
+
+            if(type===0){
+
+                /*
+                    Small grass patch
+                */
+
+                ctx.fillStyle =
+                    "rgba(75,180,95,.18)";
+
+                ctx.beginPath();
+
+                ctx.arc(
+                    x,
+                    y,
+                    22,
+                    0,
+                    Math.PI*2
+                );
+
+                ctx.fill();
+
+
+                ctx.fillStyle =
+                    "rgba(120,220,120,.22)";
+
+                ctx.beginPath();
+
+                ctx.arc(
+                    x-7,
+                    y-4,
+                    4,
+                    0,
+                    Math.PI*2
+                );
+
+                ctx.arc(
+                    x+6,
+                    y+5,
+                    3,
+                    0,
+                    Math.PI*2
+                );
+
+                ctx.fill();
+
+            }
+            else{
+
+                /*
+                    Rock
+                */
+
+                ctx.fillStyle =
+                    "rgba(110,120,115,.28)";
+
+                ctx.beginPath();
+
+                ctx.arc(
+                    x,
+                    y,
+                    13,
+                    0,
+                    Math.PI*2
+                );
+
+                ctx.fill();
+
+            }
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   MAP BORDER
+========================================================= */
+
+function drawBorder(camera){
+
+    const left =
+        -camera.x;
+
+    const top =
+        -camera.y;
+
+    const right =
+        world.w-camera.x;
+
+    const bottom =
+        world.h-camera.y;
+
+
+    /*
+        Outside world.
+    */
+
+    ctx.fillStyle =
+        "rgba(0,0,0,.78)";
+
+
+    if(left>0){
+
+        ctx.fillRect(
+            0,
+            0,
+            Math.min(left,W),
+            H
+        );
+
+    }
+
+
+    if(right<W){
+
+        ctx.fillRect(
+            Math.max(right,0),
+            0,
+            W-Math.max(right,0),
+            H
+        );
+
+    }
+
+
+    if(top>0){
+
+        ctx.fillRect(
+            0,
+            0,
+            W,
+            Math.min(top,H)
+        );
+
+    }
+
+
+    if(bottom<H){
+
+        ctx.fillRect(
+            0,
+            Math.max(bottom,0),
+            W,
+            H-Math.max(bottom,0)
+        );
+
+    }
+
+
+    /*
+        Border glow.
+    */
+
+    ctx.save();
+
+    ctx.strokeStyle =
+        "#4eeaff";
+
+    ctx.lineWidth = 7;
+
+    ctx.shadowBlur = 20;
+
+    ctx.shadowColor =
+        "#32ddff";
+
+
+    ctx.strokeRect(
+        left,
+        top,
+        world.w,
+        world.h
+    );
+
+    ctx.restore();
+
+
+    /*
+        Inner border.
+    */
+
+    ctx.strokeStyle =
+        "rgba(255,255,255,.25)";
+
+    ctx.lineWidth = 2;
+
+    ctx.strokeRect(
+        left+10,
+        top+10,
+        world.w-20,
+        world.h-20
+    );
+
+}
+
+
+/* =========================================================
+   FOOD
+========================================================= */
+
+function drawFood(food,camera){
+    const x=food.x-camera.x,y=food.y-camera.y,r=food.r||4;
+    if(x<-12||x>W+12||y<-12||y>H+12) return;
+    ctx.fillStyle="#65f6c4";
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
+
+/* =========================================================
+   SNAKE
+========================================================= */
+
+function drawSnake(player,camera){
+    const segments=player.segments;
+    if(!segments || segments.length===0) return;
+    const radius=player.radius||10,color=player.color||"#56e0ff";
+    const head=segments[0];
+    ctx.strokeStyle=color;ctx.lineWidth=radius*2;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();
+    let started=false;
+    for(let i=segments.length-1;i>=0;i--){
+        const s=segments[i],x=s.x-camera.x,y=s.y-camera.y;
+        if(x<-80||x>W+80||y<-80||y>H+80) continue;
+        if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);
+    }
+    if(started) ctx.stroke();
+    const hx=head.x-camera.x,hy=head.y-camera.y;
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(hx,hy,radius+2,0,Math.PI*2);ctx.fill();
+    const angle=player.angle||0,ex=Math.cos(angle),ey=Math.sin(angle);
+    for(const side of [-1,1]){
+        const x=hx+ex*7-ey*5*side,y=hy+ey*7+ex*5*side;
+        ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#10131a";ctx.beginPath();ctx.arc(x+ex*1.3,y+ey*1.3,1.7,0,Math.PI*2);ctx.fill();
+    }
+    ctx.font="700 12px Arial";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.globalAlpha=.7;
+    ctx.fillText(player.name||"Player",hx,hy-radius-10);ctx.globalAlpha=1;
+}
+
+/* =========================================================
+   BORDER DEATH
+========================================================= */
+
+function checkBorder(){
+    // Border death is authoritative on the server.
+}
+
+
+/* =========================================================
+   MINIMAP
+========================================================= */
+function drawMiniMap(){
+    const mw=miniCanvas.width,mh=miniCanvas.height;
+    miniCtx.clearRect(0,0,mw,mh);
+    miniCtx.fillStyle="#0a1720";miniCtx.fillRect(0,0,mw,mh);
+    miniCtx.strokeStyle="rgba(78,234,255,.9)";miniCtx.lineWidth=2;miniCtx.strokeRect(1,1,mw-2,mh-2);
+    const sx=(mw-12)/world.w,sy=(mh-12)/world.h,ox=6,oy=6;
+    for(let i=0;i<players.length;i++){
+        const p=players[i];if(!p) continue;
+        const x=ox+p.x*sx,y=oy+p.y*sy;
+        miniCtx.fillStyle=p.id===myId?"#ffffff":(p.color||"#ff5c7a");
+        miniCtx.beginPath();miniCtx.arc(x,y,p.id===myId?4:2.5,0,Math.PI*2);miniCtx.fill();
+    }
+    const p=me();
+    if(p){
+        const x=ox+p.x*sx,y=oy+p.y*sy;
+        miniCtx.strokeStyle="#ffffff";miniCtx.lineWidth=1;miniCtx.beginPath();miniCtx.arc(x,y,7,0,Math.PI*2);miniCtx.stroke();
+    }
+}
+
+/* =========================================================
+   UI
+========================================================= */
+
+let lastUI =
+    0;
+
+
+function updateUI(now){
+
+    if(
+        now-lastUI<120
+    ){
+        return;
+    }
+
+    lastUI=now;
+
+
+    if(myPlayer){
+
+        statsEl.textContent =
+            `Score ${myPlayer.score||0} • `+
+            `Length ${myPlayer.length||0} • `+
+            `${players.length} players online`;
+
+    }
+    else{
+
+        statsEl.textContent =
+            "Connecting…";
+
+    }
+
+
+    const top =
+        players
+        .slice()
+        .sort(
+            (a,b)=>
+                (b.length||0)-
+                (a.length||0)
+        )
+        .slice(0,8);
+
+
+    let html="";
+
+
+    for(
+        let i=0;
+        i<top.length;
+        i++
+    ){
+
+        const p=top[i];
+
+        html +=
+            `<div class="row">
+                <span>
+                    ${i+1}. ${escapeHtml(p.name||"Player")}
+                </span>
+                <b>${p.length||0}</b>
+            </div>`;
+
+    }
+
+
+    leadersEl.innerHTML=html;
+
+}
+
+
+function escapeHtml(s){
+
+    return String(s).replace(
+        /[&<>"']/g,
+        m=>({
+            "&":"&amp;",
+            "<":"&lt;",
+            ">":"&gt;",
+            '"':"&quot;",
+            "'":"&#39;"
+        }[m])
+    );
+
+}
+
+
+/* =========================================================
+   FPS
+========================================================= */
+
+let fpsFrames=0;
+let fpsLast=performance.now();
+let fps=0;
+
+
+function updateFPS(now){
+
+    fpsFrames++;
+
+
+    if(
+        now-fpsLast>=500
+    ){
+
+        fps =
+            Math.round(
+                fpsFrames/
+                ((now-fpsLast)/1000)
+            );
+
+
+        performanceEl.textContent =
+            `FPS: ${fps} • State: ${stateRate}/s`;
+
+
+        fpsFrames=0;
+
+        fpsLast=now;
+
+    }
+
+}
+
+
+/* =========================================================
+   MAIN LOOP
+========================================================= */
+
+function loop(now){
+
+    requestAnimationFrame(loop);
+
+
+    updateFPS(now);
+
+
+    if(!running){
+
+        /*
+            Still draw map in lobby.
+        */
+
+        const camera={
+            x:0,
+            y:0
+        };
+
+        drawMap(camera);
+        drawDecoration(camera);
+        drawBorder(camera);
+        drawMiniMap();
+
+        return;
+    }
+
+
+    /*
+        Use interpolated state for rendering.
+    */
+
+    const smooth =
+        getInterpolatedState();
+
+
+    if(
+        smooth &&
+        smooth.players
+    ){
+
+        players =
+            smooth.players;
+
+        foods =
+            smooth.food || foods;
+
+
+        /*
+            Find our interpolated player.
+        */
+
+        for(
+            let i=0;
+            i<players.length;
+            i++
+        ){
+
+            if(
+                players[i].id===myId
+            ){
+
+                myPlayer =
+                    players[i];
+
+                break;
+            }
+
+        }
+
+    }
+
+
+    checkBorder();
+
+
+    const camera =
+        getCamera();
+
+
+    /*
+        MAP
+    */
+
+    drawMap(camera);
+
+
+    /*
+        DECORATION
+    */
+
+    drawDecoration(camera);
+
+
+    /*
+        FOOD
+    */
+
+    for(
+        let i=0;
+        i<foods.length;
+        i++
+    ){
+
+        drawFood(
+            foods[i],
+            camera
+        );
+
+    }
+
+
+    /*
+        SNAKES
+    */
+
+    for(
+        let i=0;
+        i<players.length;
+        i++
+    ){
+
+        drawSnake(
+            players[i],
+            camera
+        );
+
+    }
+
+
+    /*
+        BORDER ON TOP
+    */
+
+    drawBorder(camera);
+
+
+    /*
+        UI
+    */
+
+    updateUI(now);
+    drawMiniMap();
+
+}
+
+
+requestAnimationFrame(loop);
+
+</script>
+
+</body>
+</html>
